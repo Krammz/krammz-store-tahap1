@@ -103,6 +103,6 @@ function connectMqtt(){
 }
 setMode(mode);
 connectNtfy();connectMqtt();
-if(q.get('bayar')==='1'){const bm=send('Wok saya sudah bayar Mod Ultraman vs Gold Rp10.000, tolong dicek ya.');history.replaceState(null,'','chat.html?mode=private');[3000,8000].forEach(d=>setTimeout(()=>{publish(TOPIC_PRIV,bm);publish(TOPIC_INBOX,Object.assign({},bm,{type:'private'}))},d))}
+if(q.get('bayar')==='1'){let bp={name:'Mod Ultraman vs Gold',price:'Rp10.000'};try{bp=Object.assign(bp,JSON.parse(localStorage.getItem('krammzlua_bayar_produk_v1')||'{}'))}catch(e){} const bm=send('Wok saya sudah bayar '+bp.name+' '+bp.price+', tolong dicek ya.');history.replaceState(null,'','chat.html?mode=private');[3000,8000].forEach(d=>setTimeout(()=>{publish(TOPIC_PRIV,bm);publish(TOPIC_INBOX,Object.assign({},bm,{type:'private'}))},d))}
 })();
 </script></body></html>
