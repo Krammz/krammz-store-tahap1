@@ -1,0 +1,17 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KRAMMZLUA Store — Login</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;background:radial-gradient(900px 600px at 20% 10%,#7c3aed88,transparent),radial-gradient(800px 500px at 90% 90%,#06b6d466,transparent),linear-gradient(160deg,#0b0618,#1b0f38 55%,#090914);display:grid;place-items:center;padding:20px}
+.card{width:min(420px,100%);background:#ffffff14;border:1px solid #ffffff2e;border-radius:28px;padding:32px 26px;backdrop-filter:blur(18px);box-shadow:0 24px 70px #0009}
+.logo{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:34px;font-weight:900;background:linear-gradient(145deg,#a855f7,#06b6d4);border:3px solid #ffffff55}
+h1{text-align:center;margin:0;font-size:28px;letter-spacing:.5px}p{text-align:center;color:#d8d2ff;margin:8px 0 24px}
+label{font-size:13px;color:#e9e5ff}input{width:100%;margin:7px 0 16px;padding:14px 15px;border-radius:14px;border:1px solid #ffffff35;background:#00000035;color:#fff;font-size:16px;outline:none}input:focus{border-color:#a855f7}
+.btn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,#9333ea,#06b6d4);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.sep{display:flex;align-items:center;gap:12px;color:#cfc8ff;margin:20px 0 14px}.sep:before,.sep:after{content:"";height:1px;background:#ffffff30;flex:1}
+.oauth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.oauth button{padding:13px;border-radius:14px;border:1px solid #ffffff35;background:#ffffff12;color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+.note{text-align:center;font-size:12px;color:#bdb4ef;margin-top:18px}</style></head>
+<body><main class="card"><div class="logo">K</div><h1>KRAMMZLUA Store</h1><p>Masuk dulu wok, tahap 1</p>
+<form onsubmit="event.preventDefault();document.querySelector('.note').textContent='Tahap 1: tampilan login saja, akun belum terhubung.'">
+<label for="name">Name</label><input id="name" name="name" autocomplete="username" placeholder="Nama akun" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+<button class="btn" type="submit">Login</button></form>
+<div class="sep">atau</div><div class="oauth"><button type="button">G&nbsp; Google</button><button type="button">GitHub</button></div>
+<div class="note">Login Google / GitHub disiapin tahap berikutnya.</div></main></body></html>
