@@ -7,28 +7,26 @@ h1{text-align:center;margin:0;font-size:28px;letter-spacing:.5px;text-shadow:0 2
 label{font-size:13px;color:#f2efff}input{width:100%;margin:7px 0 15px;padding:14px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.42);background:rgba(0,0,0,.34);color:#fff;font-size:16px;outline:none}input::placeholder{color:rgba(255,255,255,.72)}input:focus{border-color:#c084fc;background:rgba(0,0,0,.48)}
 .btn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,#9333ea,#06b6d4);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
 .sep{display:flex;align-items:center;gap:12px;color:#e7e2ff;margin:19px 0 13px}.sep:before,.sep:after{content:"";height:1px;background:rgba(255,255,255,.38);flex:1}
-.oauth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.oauth button,.oauth a{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.14);color:#fff;font-weight:700;cursor:pointer;font-size:15px}
-.oauth a{text-align:center;text-decoration:none;display:block}.userbox{display:none;text-align:center;margin:4px 0 18px}.userbox img{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.65)}.userbox b{display:block;margin-top:8px;font-size:17px}.userbox span{display:block;color:#e7e2ff;font-size:13px;margin:2px 0 12px}.userbox a{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.42);padding:9px 18px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px}.note{text-align:center;font-size:12px;color:#ddd6fe;margin-top:17px}
+.daftar{display:block;text-align:center;padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px;text-decoration:none}.userbox{display:none;text-align:center;margin:4px 0 18px}.userbox b{display:block;margin-top:8px;font-size:17px}.userbox button{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.42);padding:9px 18px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}.note{text-align:center;font-size:12px;color:#ddd6fe;margin-top:17px}
 @media (min-width:900px){body{place-items:center end;padding:42px clamp(42px,7vw,120px);background-image:linear-gradient(90deg,rgba(5,3,18,.02) 0%,rgba(5,3,18,.10) 45%,rgba(5,3,18,.66) 100%),var(--bg);background-position:26% center}.card{width:min(440px,38vw);padding:34px 30px}h1{font-size:32px}}
 @media (max-width:380px){.card{padding:22px 18px;border-radius:24px}.logo{width:72px;height:72px}h1{font-size:25px}}
 @media (orientation:landscape) and (max-height:560px){body{place-items:center end;padding:18px 28px;background-position:center 24%}.card{width:min(400px,52vw);padding:20px 22px}.logo{width:58px;height:58px;margin-bottom:8px}p{margin-bottom:14px}input{margin-bottom:10px;padding:11px 13px}}
 </style></head>
 <body><main class="card"><div class="logo" aria-hidden="true"></div><h1>KRAMMZLUA Store</h1><p>Masuk dulu wok, tahap 1</p>
-<form onsubmit="event.preventDefault();document.querySelector('.note').textContent='Login Name/Password belum terhubung, pakai Google dulu wok.'">
-<label for="name">Name</label><input id="name" name="name" autocomplete="username" placeholder="Nama akun" required>
+<div class="userbox" id="userbox"><b id="uname"></b><button type="button" id="logout">Logout</button></div>
+<form id="loginForm">
+<label for="name">Name User</label><input id="name" name="name" autocomplete="username" placeholder="Nama user" required>
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
 <button class="btn" type="submit">Login</button></form>
-<div class="sep">atau</div><div class="oauth"><a href="/api/auth/google">G&nbsp; Google</a><button type="button">GitHub</button></div>
-<div class="note">Login Google beneran, pilih akun kayak SafelinkU. GitHub tahap berikutnya.</div><div class="userbox" id="userbox"><img id="uimg" alt=""><b id="uname"></b><span id="uemail"></span><a href="/api/auth/logout">Logout</a></div></main><script>
-fetch('/api/auth/me').then(r=>r.json()).then(d=>{
-  if(d.loggedIn){
-    document.getElementById('userbox').style.display='block';
-    document.getElementById('uname').textContent='Halo, '+(d.user.name||'wok');
-    document.getElementById('uemail').textContent=d.user.email||'';
-    if(d.user.picture)document.getElementById('uimg').src=d.user.picture;
-    document.querySelector('.note').textContent='Login Google berhasil, sesi 7 hari.';
-  }
-}).catch(()=>{});
-const err=new URLSearchParams(location.search).get('error');
-if(err){const m={google_belum_disetting:'Login Google belum disetting di Vercel/Google Cloud.',google_dibatalkan:'Login Google dibatalkan.',state_tidak_cocok:'Login Google gagal, coba lagi.',tukar_code_gagal:'Login Google gagal ditukar, cek Client Secret.',ambil_profil_gagal:'Login Google gagal ambil profil.',google_error:'Login Google error, coba lagi.'};document.querySelector('.note').textContent=m[err]||'Login Google gagal.';}
+<div class="sep">belum punya akun?</div><a class="daftar" href="daftar.html">Daftar Akun</a>
+<div class="note" id="note">Akun disimpan lokal di browser ini.</div></main><script>
+const KEY='krammzlua_accounts_v1',SESS='krammzlua_session_v1';
+const note=document.getElementById('note');
+async function hash(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'plain:'+t}}
+function accounts(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function showUser(name){document.getElementById('userbox').style.display='block';document.getElementById('uname').textContent='Halo, '+name;document.getElementById('loginForm').style.display='none';note.textContent='Login berhasil wok.'}
+const sess=localStorage.getItem(SESS);if(sess&&accounts()[sess.toLowerCase()])showUser(sess);
+document.getElementById('logout').onclick=()=>{localStorage.removeItem(SESS);location.reload()};
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const name=document.getElementById('name').value.trim();const pass=document.getElementById('password').value;const acc=accounts()[name.toLowerCase()];if(!acc){note.textContent='Akun belum ada wok, daftar dulu.';return}if(acc.pass!==await hash(pass)){note.textContent='Password salah wok.';return}localStorage.setItem(SESS,acc.name);showUser(acc.name)};
+if(new URLSearchParams(location.search).get('daftar')==='sukses')note.textContent='Daftar berhasil wok, sekarang login.';
 </script></body></html>
