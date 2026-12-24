@@ -1,0 +1,107 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chat PUBLIC — KRAMMZLUA Store</title>
+<style>*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#0b141a;color:#e9edef;display:flex;flex-direction:column;height:100dvh}
+.chatHead{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:#202c33}
+.back{color:#e9edef;text-decoration:none;font-size:22px;line-height:1;padding:6px 4px}
+.chatAvatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#00a884;color:#111b21;display:grid;place-items:center;font-weight:900;font-size:19px}
+.chatHead h1{margin:0;font-size:17px;font-weight:600}.chatHead p{margin:1px 0 0;color:#8696a0;font-size:12.5px}
+.chatTabs{display:grid;grid-template-columns:1fr 1fr;background:#202c33}
+.chatTabs button{background:none;border:0;border-bottom:3px solid transparent;color:#8696a0;padding:12px 6px;font-size:13px;font-weight:700;letter-spacing:.4px;cursor:pointer}
+.chatTabs button.selected{color:#00a884;border-bottom-color:#00a884}
+.chatMsgs{flex:1;overflow:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:3px;background:#0b141a;background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:22px 22px}
+@media(min-width:900px){.chatMsgs{padding-left:18%;padding-right:18%}}
+.bubble{position:relative;max-width:82%;padding:7px 9px 5px;border-radius:8px;background:#202c33;color:#e9edef;line-height:1.38;font-size:14.5px;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(0,0,0,.35);align-self:flex-start;border-top-left-radius:0}
+.bubble.me{align-self:flex-end;background:#005c4b;border-radius:8px;border-top-right-radius:0}
+.bubble b{display:block;font-size:12.5px;color:#53bdeb;margin-bottom:1px}.bubble.me b{display:none}
+.bubble small{float:right;margin:8px 0 0 10px;font-size:11px;color:#8696a0}.bubble.me small{color:#a7c8bf}
+.bubble .tick{color:#53bdeb;letter-spacing:-3px;margin-left:5px}
+.chatStatus{padding:5px 14px;background:#0b141a;color:#8696a0;font-size:11.5px;text-align:center}
+.chatForm{display:flex;align-items:center;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#111b21}
+.chatForm input{flex:1;min-width:0;padding:12px 16px;border-radius:24px;border:0;background:#2a3942;color:#e9edef;font-size:15px;outline:none}
+.chatForm input::placeholder{color:#8696a0}
+.chatForm button{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:0;background:#00a884;color:#fff;font-size:19px;cursor:pointer}
+</style></head><body>
+<header class="chatHead"><a class="back" href="home.html" aria-label="Balik">←</a><div class="chatAvatar">K</div><div><h1 id="chatTitle">Chat PUBLIC</h1><p id="chatSub">semua pembeli bisa chat wok</p></div></header>
+<div class="chatTabs"><button type="button" id="tabPublic" class="selected">Chat PUBLIC</button><button type="button" id="tabPrivate">Private Krammz</button></div>
+<div class="chatMsgs" id="chatMsgs"></div><div class="chatStatus" id="chatStatus">Nyambungin chat…</div>
+<form class="chatForm" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Ketik pesan" autocomplete="off"><button type="submit" aria-label="Kirim">➤</button></form>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const KEY='krammzlua_accounts_v1',SESS='krammzlua_session_v1';
+function accounts(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+const sess=localStorage.getItem(SESS);
+if(!sess||!accounts()[sess.toLowerCase()])location.replace('index.html');
+(function(){
+const $=id=>document.getElementById(id);
+const me=sess||'tamu';
+let roomId=localStorage.getItem('krammzlua_chat_room_v1');
+if(!roomId){roomId='r'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('krammzlua_chat_room_v1',roomId)}
+const TOPIC_PUB='krammzlua/store/v1/public',TOPIC_PRIV='krammzlua/store/v1/private/'+roomId,TOPIC_INBOX='krammzlua/store/v1/admin-inbox';
+const NT_PUB='krammzlua-store-v1-public',NT_PRIV='krammzlua-store-v1-private-'+roomId,NT_INBOX='krammzlua-store-v1-admin-inbox';
+const q=new URLSearchParams(location.search);
+let mode=q.get('mode')==='private'?'private':'public',clients=[],seen=new Set(),online=false,outbox=[];
+try{outbox=JSON.parse(localStorage.getItem('krammzlua_chat_outbox_v1')||'[]')}catch(e){}
+function cacheKey(){return 'krammzlua_chat_'+mode+'_v1'}
+function loadCache(){try{return JSON.parse(localStorage.getItem(cacheKey())||'[]')}catch(e){return[]}}
+function saveCache(m){try{localStorage.setItem(cacheKey(),JSON.stringify(loadCache().concat([m]).slice(-100)))}catch(e){}}
+function setOnline(v){online=v;$('chatStatus').textContent=v?'online wok':'Nyambungin chat wok, pesan antre dulu…'}
+function draw(m){
+ if(seen.has(m.id))return;seen.add(m.id);
+ const d=document.createElement('div');d.className='bubble'+(m.from===me?' me':'');
+ const b=document.createElement('b');b.textContent=m.role==='admin'?'Krammz (Admin)':m.from;
+ const t=document.createElement('span');t.textContent=m.text;
+ const sm=document.createElement('small');sm.innerHTML=new Date(m.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(m.from===me?' <span class="tick">✓✓</span>':'');
+ d.append(b,t,sm);$('chatMsgs').appendChild(d);$('chatMsgs').scrollTop=$('chatMsgs').scrollHeight;
+}
+function render(){seen=new Set();$('chatMsgs').innerHTML='';loadCache().forEach(draw);
+ if(!loadCache().length){const d=document.createElement('div');d.className='bubble';d.textContent=mode==='public'?'Belum ada pesan wok, sapa dulu.':'Chat private sama Krammz di sini wok.';$('chatMsgs').appendChild(d)}}
+function setMode(m){mode=m;$('chatTitle').textContent=m==='public'?'Chat PUBLIC':'Krammz';$('chatSub').textContent=m==='public'?'semua pembeli bisa chat wok':'private sama Krammz wok';$('tabPublic').classList.toggle('selected',m==='public');$('tabPrivate').classList.toggle('selected',m==='private');render()}
+$('tabPublic').onclick=()=>setMode('public');$('tabPrivate').onclick=()=>setMode('private');
+function ntTopic(topic){return topic===TOPIC_PUB?NT_PUB:topic===TOPIC_INBOX?NT_INBOX:NT_PRIV}
+function publish(topic,m){
+ let sent=false;
+ clients.filter(c=>c.connected).forEach(c=>{c.publish(topic,JSON.stringify(m),{qos:0});sent=true});
+ fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:ntTopic(topic),message:JSON.stringify(m)})}).then(r=>{if(r.ok)setOnline(true)}).catch(()=>{});
+ sent=true; // ntfy dicoba terus, outbox cuma kalau dua-duanya gagal total
+ if(!online&&!clients.some(c=>c.connected)){outbox.push([topic,m]);try{localStorage.setItem('krammzlua_chat_outbox_v1',JSON.stringify(outbox.slice(-50)))}catch(e){}}
+}
+function flush(){const items=outbox;outbox=[];try{localStorage.removeItem('krammzlua_chat_outbox_v1')}catch(e){}items.forEach(([t,m])=>publish(t,m))}
+function send(text){
+ const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),from:me,role:'user',text,ts:Date.now(),room:roomId};
+ draw(m);saveCache(m);
+ if(mode==='public')publish(TOPIC_PUB,m);
+ else{publish(TOPIC_PRIV,m);publish(TOPIC_INBOX,{type:'private',room:roomId,from:me,ts:Date.now()})}
+}
+$('chatForm').onsubmit=e=>{e.preventDefault();const v=$('chatInput').value.trim();if(!v)return;$('chatInput').value='';send(v)};
+function onMsg(topic,payload){
+ let m;try{m=JSON.parse(payload.toString())}catch(e){return}
+ if(!m||!m.text||m.from===me)return;
+ const target=(topic===TOPIC_PUB||topic===NT_PUB)?'public':'private';
+ const old=mode;mode=target;saveCache(m);mode=old;
+ if(target===mode)draw(m);else $('chatStatus').textContent='Ada pesan baru di '+(target==='public'?'Chat PUBLIC':'Private Krammz')+' wok.';
+}
+function connectNtfy(){
+ try{
+  const es=new EventSource('https://ntfy.sh/'+NT_PUB+','+NT_PRIV+'/sse');
+  es.onopen=()=>{setOnline(true);flush()};
+  es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event==='message'&&d.message)onMsg(d.topic,d.message)}catch(err){}};
+  es.onerror=()=>{if(!clients.some(c=>c.connected))setOnline(false)};
+ }catch(e){}
+}
+function connectMqtt(){
+ if(typeof mqtt==='undefined')return;
+ ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'].forEach(url=>{
+  try{
+   const c=mqtt.connect(url,{clientId:'krammzlua-'+Math.random().toString(36).slice(2,12),clean:true,connectTimeout:7000,reconnectPeriod:4000});
+   clients.push(c);
+   c.on('connect',()=>{setOnline(true);c.subscribe([TOPIC_PUB,TOPIC_PRIV]);flush()});
+   c.on('message',onMsg);
+   c.on('close',()=>{if(!clients.some(x=>x.connected)&&!online)setOnline(false)});
+   c.on('error',()=>{});
+  }catch(e){}
+ });
+}
+setMode(mode);
+connectNtfy();connectMqtt();
+if(q.get('bayar')==='1'){send('Wok saya sudah bayar Mod Ultraman vs Gold Rp10.000, tolong dicek ya.');history.replaceState(null,'','chat.html?mode=private')}
+})();
+</script></body></html>
