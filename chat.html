@@ -42,7 +42,7 @@ let mode=q.get('mode')==='private'?'private':'public',clients=[],seen=new Set(),
 try{outbox=JSON.parse(localStorage.getItem('krammzlua_chat_outbox_v1')||'[]')}catch(e){}
 function cacheKey(){return 'krammzlua_chat_'+mode+'_v1'}
 function loadCache(){try{return JSON.parse(localStorage.getItem(cacheKey())||'[]')}catch(e){return[]}}
-function saveCache(m){try{localStorage.setItem(cacheKey(),JSON.stringify(loadCache().concat([m]).slice(-100)))}catch(e){}}
+function saveCache(m){try{const c=loadCache();if(m.id&&c.some(x=>x.id===m.id))return false;localStorage.setItem(cacheKey(),JSON.stringify(c.concat([m]).slice(-100)));return true}catch(e){return false}}
 function setOnline(v){online=v;$('chatStatus').textContent=v?'online wok':'Nyambungin chat wok, pesan antre dulu…'}
 function draw(m){
  if(seen.has(m.id))return;seen.add(m.id);
@@ -69,7 +69,8 @@ function send(text){
  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),from:me,role:'user',text,ts:Date.now(),room:roomId};
  draw(m);saveCache(m);
  if(mode==='public')publish(TOPIC_PUB,m);
- else{publish(TOPIC_PRIV,m);publish(TOPIC_INBOX,{type:'private',room:roomId,from:me,ts:Date.now()})}
+ else{publish(TOPIC_PRIV,m);publish(TOPIC_INBOX,Object.assign({},m,{type:'private'}))}
+  return m;
 }
 $('chatForm').onsubmit=e=>{e.preventDefault();const v=$('chatInput').value.trim();if(!v)return;$('chatInput').value='';send(v)};
 function onMsg(topic,payload){
@@ -81,7 +82,7 @@ function onMsg(topic,payload){
 }
 function connectNtfy(){
  try{
-  const es=new EventSource('https://ntfy.sh/'+NT_PUB+','+NT_PRIV+'/sse');
+  const es=new EventSource('https://ntfy.sh/'+NT_PUB+','+NT_PRIV+'/sse?since=12h');
   es.onopen=()=>{setOnline(true);flush()};
   es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event==='message'&&d.message)onMsg(d.topic,d.message)}catch(err){}};
   es.onerror=()=>{if(!clients.some(c=>c.connected))setOnline(false)};
@@ -102,6 +103,6 @@ function connectMqtt(){
 }
 setMode(mode);
 connectNtfy();connectMqtt();
-if(q.get('bayar')==='1'){send('Wok saya sudah bayar Mod Ultraman vs Gold Rp10.000, tolong dicek ya.');history.replaceState(null,'','chat.html?mode=private')}
+if(q.get('bayar')==='1'){const bm=send('Wok saya sudah bayar Mod Ultraman vs Gold Rp10.000, tolong dicek ya.');history.replaceState(null,'','chat.html?mode=private');[3000,8000].forEach(d=>setTimeout(()=>{publish(TOPIC_PRIV,bm);publish(TOPIC_INBOX,Object.assign({},bm,{type:'private'}))},d))}
 })();
 </script></body></html>
