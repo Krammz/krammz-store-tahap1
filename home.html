@@ -9,13 +9,13 @@ button{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255
 @media (min-width:900px){.menuPanel{top:86px;right:clamp(28px,5vw,72px)}}
 @media (min-width:900px){body{background-position:26% center}header{padding:24px clamp(28px,5vw,72px)}.brand{font-size:22px}}
 </style></head>
-<body><header><div class="brand">KRAMMZLUA Store</div><div class="right"><span id="uname"></span><a id="adminLink" href="admin.html" style="display:none;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.42);padding:9px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;backdrop-filter:blur(10px)">Admin</a><button type="button" id="logout">Logout</button><button class="menuBtn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button></div></header><nav class="menuPanel" id="menuPanel" hidden><a href="home.html">Home</a><a href="panduan.html">Panduan</a><a id="adminMenuLink" href="admin.html" style="display:none">Admin</a><button type="button" id="logoutMenu">Logout</button></nav>
+<body><header><div class="brand">KRAMMZLUA Store</div><div class="right"><span id="uname"></span><button type="button" id="logout">Logout</button><button class="menuBtn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button></div></header><nav class="menuPanel" id="menuPanel" hidden><a href="home.html">Home</a><a href="panduan.html">Panduan</a><button type="button" id="logoutMenu">Logout</button></nav>
 <script>
 const KEY='krammzlua_accounts_v1',SESS='krammzlua_session_v1';
 function accounts(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
 const sess=localStorage.getItem(SESS);
 if(!sess||!accounts()[sess.toLowerCase()])location.replace('index.html');
-else{document.getElementById('uname').textContent=sess;if(['krammz','krammzlua'].includes(sess.toLowerCase()))document.getElementById('adminLink').style.display='inline-block';document.getElementById('adminMenuLink').style.display='block'}
+else{document.getElementById('uname').textContent=sess;}
 document.getElementById('logout').onclick=()=>{localStorage.removeItem(SESS);location.replace('index.html')};
 const menuBtn=document.getElementById('menuBtn'),menuPanel=document.getElementById('menuPanel');menuBtn.onclick=e=>{e.stopPropagation();const open=menuPanel.hidden;menuPanel.hidden=!open;menuBtn.setAttribute('aria-expanded',String(open))};document.addEventListener('click',e=>{if(!menuPanel.contains(e.target)){menuPanel.hidden=true;menuBtn.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){menuPanel.hidden=true;menuBtn.setAttribute('aria-expanded','false')}});document.getElementById('logoutMenu').onclick=()=>{localStorage.removeItem(SESS);location.replace('index.html')};
 </script></body></html>
