@@ -13,7 +13,6 @@ label{font-size:13px;color:#f2efff}input{width:100%;margin:7px 0 15px;padding:14
 @media (orientation:landscape) and (max-height:560px){body{place-items:center end;padding:18px 28px;background-position:center 24%}.card{width:min(400px,52vw);padding:20px 22px}.logo{width:58px;height:58px;margin-bottom:8px}p{margin-bottom:14px}input{margin-bottom:10px;padding:11px 13px}}
 </style></head>
 <body><main class="card"><div class="logo" aria-hidden="true"></div><h1>KRAMMZLUA Store</h1><p>Masuk dulu wok, tahap 1</p>
-<div class="userbox" id="userbox"><b id="uname"></b><button type="button" id="logout">Logout</button></div>
 <form id="loginForm">
 <label for="name">Name User</label><input id="name" name="name" autocomplete="username" placeholder="Nama user" required>
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
@@ -24,9 +23,8 @@ const KEY='krammzlua_accounts_v1',SESS='krammzlua_session_v1';
 const note=document.getElementById('note');
 async function hash(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'plain:'+t}}
 function accounts(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
-function showUser(name){document.getElementById('userbox').style.display='block';document.getElementById('uname').textContent='Halo, '+name;document.getElementById('loginForm').style.display='none';note.textContent='Login berhasil wok.'}
+function showUser(name){location.replace('home.html')}
 const sess=localStorage.getItem(SESS);if(sess&&accounts()[sess.toLowerCase()])showUser(sess);
-document.getElementById('logout').onclick=()=>{localStorage.removeItem(SESS);location.reload()};
 document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const name=document.getElementById('name').value.trim();const pass=document.getElementById('password').value;const acc=accounts()[name.toLowerCase()];if(!acc){note.textContent='Akun belum ada wok, daftar dulu.';return}if(acc.pass!==await hash(pass)){note.textContent='Password salah wok.';return}localStorage.setItem(SESS,acc.name);showUser(acc.name)};
 if(new URLSearchParams(location.search).get('daftar')==='sukses')note.textContent='Daftar berhasil wok, sekarang login.';
 </script></body></html>
